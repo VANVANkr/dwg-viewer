@@ -1,6 +1,6 @@
 // ===== DWG 뷰어 폰 버전: 터치 · 돋보기 · 큰 버튼 · 최근 목록 · DWG 변환(폰 안에서) =====
 'use strict';
-const MVER = '폰 v1.1';
+const MVER = '폰 v1.2';
 App.TOL = 2.4;
 window.__mock = {
   goStartupFile: () => '', goVersion: () => MVER, goConfirmClose: () => true, goQuit: () => true, goNewWindow: () => true,
@@ -58,13 +58,14 @@ const M = {
     document.body.appendChild(h('<div id="mSheetBack"></div>'));
     const g = (title, items) => `<h3>${title}</h3><div class="mGrid">${items.map(([c, t, i]) => `<button data-c="${c}">${SV(i)}<span>${t}</span></button>`).join('')}</div>`;
     document.body.appendChild(h(`<div class="mSheet" id="mMore"><div class="grab"></div>
-      ${g('치수', [['DIMLINEAR', '수평·수직<br>(두 점)', IC.dim], ['DIMALIGNED', '비스듬한<br>치수', IC.aln], ['DIMRADIUS', '반지름', IC.rad], ['DIMDIAMETER', '지름', IC.dia], ['DIMANGULAR', '각도 치수', IC.angd], ['DIMCONTINUE', '연속 치수', IC.cont], ['BN', '번호 풍선', IC.bn], ['@BIGDIM', '치수 글자<br>크게', IC.set], ['DIMSET', '치수 설정', IC.set]])}
+      ${g('치수', [['DIMLINEAR', '수평·수직<br>(두 점)', IC.dim], ['DIMALIGNED', '비스듬한<br>치수', IC.aln], ['DIMRADIUS', '반지름', IC.rad], ['DIMDIAMETER', '지름', IC.dia], ['DIMANGULAR', '각도 치수', IC.angd], ['DIMCONTINUE', '연속 치수', IC.cont], ['BN', '번호 풍선', IC.bn], ['@BIGDIM', '치수 글자<br>크기', IC.set], ['DIMSET', '치수 설정', IC.set]])}
       ${g('재기 · 편집', [['ID', '좌표', IC.id], ['AREA', '면적<br>(점 찍기)', IC.pts], ['MOVE', '이동', IC.move], ['COPY', '복사', IC.copy], ['ERASE', '지우기', IC.del], ['REDO', '다시 실행', IC.redo]])}
       ${g('보기', [['ZE', '전체 보기', IC.ze], ['@LAYER', '레이어', IC.layer], ['@BG', '배경<br>밝게·어둡게', IC.bg], ['@SNAP', '자석(스냅)', IC.snap], ['@ORTHO', '직교', IC.ortho]])}
       ${g('파일', [['@OPEN', '도면 열기', IC.open], ['@IMG', '그림 저장·<br>공유', IC.img], ['@DXF', 'DXF 저장', IC.save], ['HELP', '도움말', IC.hlp], ['@INFO', '정보', IC.info]])}
     </div>`));
     document.body.appendChild(h(`<div class="mSheet" id="mPad"><div class="grab"></div><div id="mPadShow" data-ph="길이 (방향은 50<90 처럼 각도)"></div><div id="mPadKeys">
       ${['7', '8', '9', '⌫', '4', '5', '6', '-', '1', '2', '3', ',', '0', '.', '<', '확인'].map((k) => `<button class="${k === '확인' ? 'go' : /[⌫,<-]/.test(k) ? 'fn' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div>`));
+    document.body.appendChild(h(`<div class="mSheet" id="mDimSize"><div class="grab"></div><h3>새로 넣는 치수 글자 크기 (화면에 보이는 크기 기준)</h3><div class="mGrid" id="mDimSizes"></div><div class="mInfo">· 확대·축소한 지금 화면에서 이 크기로 보이게 넣어요<br>· 「도면 그대로」는 도면에 정해진 치수 크기를 써요<br>· 이미 넣은 치수는 안 바뀌어요 — 되돌리기 후 다시 넣으면 돼요</div></div>`));
     document.body.appendChild(h('<div class="mSheet" id="mLayers"><div class="grab"></div><h3>레이어 — 눌러서 켜고 끄기</h3><div id="mLayerList"></div></div>'));
     document.body.appendChild(h(`<div class="mSheet" id="mInfo"><div class="grab"></div><h3>정보</h3><div class="mInfo">
       <b>DWG 뷰어 ${MVER}</b><br>도면 파일은 이 폰 안에서만 열고 처리해요. 어디로도 보내지 않아요.<br><br>
@@ -83,6 +84,7 @@ const M = {
     $('mEscB').onclick = () => M.esc();
     $('mPadB').onclick = () => { M.padVal = ''; M.padShow(); M.sheet('mPad'); };
     $('mPadKeys').onclick = (ev) => { const b = ev.target.closest('button'); if (b) M.padKey(b.dataset.k); };
+    $('mDimSizes').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; try { localStorage.setItem('dwgm_dimpx', b.dataset.v); } catch (e) { } M.renderDimSize(); const t = M.dimSizes.find((x) => String(x[0]) === b.dataset.v); M.sheet(null); M.res('치수 글자 크기: ' + (t ? t[1] : b.dataset.v), 'ok'); };
     $('mScale').onclick = () => app.run && Cmds.find('DIMLFAC') && app.run('DIMLFAC');
   },
   sheet(id) {
@@ -91,7 +93,13 @@ const M = {
     if (id === 'mLayers') M.renderLayers();
     if (id === 'mMore') M.syncToggles();
   },
-  bigDim() { try { return localStorage.getItem('dwgm_bigdim') !== '0'; } catch (e) { return true; } },
+  dimPx() { let v = null; try { v = localStorage.getItem('dwgm_dimpx'); if (v === null && localStorage.getItem('dwgm_bigdim') === '0') v = '0'; } catch (e) { } return v === null ? 18 : +v; },
+  bigDim() { return M.dimPx() > 0; },
+  dimSizes: [[0, '도면 그대로'], [14, '작게'], [18, '보통'], [24, '크게'], [32, '아주 크게']],
+  renderDimSize() {
+    const cur = M.dimPx();
+    $('mDimSizes').innerHTML = M.dimSizes.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}"><span style="font-size:${v ? Math.min(v, 26) : 13}px;font-weight:700">${v ? '25.00' : 'Aa'}</span><span>${t}</span></button>`).join('');
+  },
   syncToggles() {
     const s = app.settings; const set = (c, on) => { const b = document.querySelector(`#mMore button[data-c="${c}"]`); if (b) b.classList.toggle('on', on); };
     set('@BIGDIM', M.bigDim()); set('@SNAP', !!s.osnapOn); set('@ORTHO', !!s.ortho); set('@BG', !s.dark);
@@ -103,7 +111,7 @@ const M = {
       if (c === '@OPEN') return M.pick();
       if (c === '@LAYER') return app.doc ? M.sheet('mLayers') : M.res('먼저 도면을 열어 주세요', 'err');
       if (c === '@BG') { app.toggle('bg'); M.res(s.dark ? '배경: 어둡게' : '배경: 밝게'); return; }
-      if (c === '@BIGDIM') { const on = !M.bigDim(); try { localStorage.setItem('dwgm_bigdim', on ? '1' : '0'); } catch (e) { } M.res(on ? '치수 글자 크게 켬 — 지금 화면에서 잘 보이는 크기로 넣어요' : '치수 글자 크게 끔 — 도면의 치수 크기 그대로'); return; }
+      if (c === '@BIGDIM') { M.renderDimSize(); M.sheet('mDimSize'); return; }
       if (c === '@SNAP') { s.osnapOn = !s.osnapOn; app.saveSettings(); M.res(s.osnapOn ? '자석(스냅) 켬 — 끝점·중심에 달라붙어요' : '자석(스냅) 끔'); return; }
       if (c === '@ORTHO') { s.ortho = !s.ortho; app.saveSettings(); M.res(s.ortho ? '직교 켬 — 가로·세로로만 그려요' : '직교 끔'); return; }
       if (c === '@IMG') return M.saveImage();
@@ -401,7 +409,7 @@ const M = {
     a.dimStyle = (pt) => {
       const st = ds0(pt);
       if (!M.bigDim() || !a.viewer || !(st.txt > 0)) return st;
-      const want = 18 / a.viewer.scale; // 화면에서 글자 높이 18px 이상
+      const want = M.dimPx() / a.viewer.scale; // 화면에서 글자 높이 (설정한 px) 이상
       if (st.txt >= want) return st;
       const e10 = Math.pow(10, Math.floor(Math.log10(want)));
       const nice = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].map((m) => m * e10).find((v) => v >= want) || want;
