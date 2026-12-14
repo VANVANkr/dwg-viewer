@@ -1,6 +1,6 @@
 // ===== DWG 뷰어 폰 버전: 터치 · 돋보기 · 큰 버튼 · 최근 목록 · DWG 변환(폰 안에서) =====
 'use strict';
-const MVER = '폰 v1.2';
+const MVER = '폰 v1.3';
 App.TOL = 2.4;
 window.__mock = {
   goStartupFile: () => '', goVersion: () => MVER, goConfirmClose: () => true, goQuit: () => true, goNewWindow: () => true,
@@ -230,9 +230,13 @@ const M = {
     const L = $('mLoupe');
     if (!t) { L.style.display = 'none'; M._lt = null; return; }
     M._lt = t;
-    const S = 140;
-    let top = t.clientY - S - 70; if (top < 56) top = t.clientY + 60;
-    let left = t.clientX - S / 2; left = Math.max(4, Math.min(window.innerWidth - S - 4, left));
+    const S = 140, gap = 90; // 손가락·손에 안 가리게: 항상 손가락보다 위, 위가 모자라면 옆으로 (아래는 손바닥에 가려서 안 씀)
+    let top = t.clientY - S - gap, left = t.clientX - S / 2;
+    if (top < 4) {
+      top = Math.max(4, t.clientY - S - 20);
+      left = t.clientX > window.innerWidth / 2 ? t.clientX - S - gap : t.clientX + gap;
+    }
+    left = Math.max(4, Math.min(window.innerWidth - S - 4, left));
     L.style.left = left + 'px'; L.style.top = top + 'px'; L.style.display = 'block';
     M.drawLoupe();
   },
