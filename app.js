@@ -461,6 +461,7 @@ class App {
     if (!this.req && this.grips.length) {
       for (const g of this.grips) {
         const s = v.w2s(g.p);
+        if (App.TOL > 1) break; // 폰: 손잡이 네모 안 그림 (치수 글자를 가려서)
         ctx.fillStyle = g.hot ? '#ff3b30' : '#2563eb'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
         ctx.fillRect(s[0] - 4, s[1] - 4, 8, 8); ctx.strokeRect(s[0] - 4.5, s[1] - 4.5, 9, 9);
       }

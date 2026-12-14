@@ -1,6 +1,6 @@
 // ===== DWG 뷰어 폰 버전: 터치 · 돋보기 · 큰 버튼 · 최근 목록 · DWG 변환(폰 안에서) =====
 'use strict';
-const MVER = '폰 v1.0';
+const MVER = '폰 v1.1';
 App.TOL = 2.4;
 window.__mock = {
   goStartupFile: () => '', goVersion: () => MVER, goConfirmClose: () => true, goQuit: () => true, goNewWindow: () => true,
@@ -58,7 +58,7 @@ const M = {
     document.body.appendChild(h('<div id="mSheetBack"></div>'));
     const g = (title, items) => `<h3>${title}</h3><div class="mGrid">${items.map(([c, t, i]) => `<button data-c="${c}">${SV(i)}<span>${t}</span></button>`).join('')}</div>`;
     document.body.appendChild(h(`<div class="mSheet" id="mMore"><div class="grab"></div>
-      ${g('치수', [['DIMLINEAR', '수평·수직<br>(두 점)', IC.dim], ['DIMALIGNED', '비스듬한<br>치수', IC.aln], ['DIMRADIUS', '반지름', IC.rad], ['DIMDIAMETER', '지름', IC.dia], ['DIMANGULAR', '각도 치수', IC.angd], ['DIMCONTINUE', '연속 치수', IC.cont], ['BN', '번호 풍선', IC.bn], ['DIMSET', '치수 설정', IC.set]])}
+      ${g('치수', [['DIMLINEAR', '수평·수직<br>(두 점)', IC.dim], ['DIMALIGNED', '비스듬한<br>치수', IC.aln], ['DIMRADIUS', '반지름', IC.rad], ['DIMDIAMETER', '지름', IC.dia], ['DIMANGULAR', '각도 치수', IC.angd], ['DIMCONTINUE', '연속 치수', IC.cont], ['BN', '번호 풍선', IC.bn], ['@BIGDIM', '치수 글자<br>크게', IC.set], ['DIMSET', '치수 설정', IC.set]])}
       ${g('재기 · 편집', [['ID', '좌표', IC.id], ['AREA', '면적<br>(점 찍기)', IC.pts], ['MOVE', '이동', IC.move], ['COPY', '복사', IC.copy], ['ERASE', '지우기', IC.del], ['REDO', '다시 실행', IC.redo]])}
       ${g('보기', [['ZE', '전체 보기', IC.ze], ['@LAYER', '레이어', IC.layer], ['@BG', '배경<br>밝게·어둡게', IC.bg], ['@SNAP', '자석(스냅)', IC.snap], ['@ORTHO', '직교', IC.ortho]])}
       ${g('파일', [['@OPEN', '도면 열기', IC.open], ['@IMG', '그림 저장·<br>공유', IC.img], ['@DXF', 'DXF 저장', IC.save], ['HELP', '도움말', IC.hlp], ['@INFO', '정보', IC.info]])}
@@ -91,9 +91,10 @@ const M = {
     if (id === 'mLayers') M.renderLayers();
     if (id === 'mMore') M.syncToggles();
   },
+  bigDim() { try { return localStorage.getItem('dwgm_bigdim') !== '0'; } catch (e) { return true; } },
   syncToggles() {
     const s = app.settings; const set = (c, on) => { const b = document.querySelector(`#mMore button[data-c="${c}"]`); if (b) b.classList.toggle('on', on); };
-    set('@SNAP', !!s.osnapOn); set('@ORTHO', !!s.ortho); set('@BG', !s.dark);
+    set('@BIGDIM', M.bigDim()); set('@SNAP', !!s.osnapOn); set('@ORTHO', !!s.ortho); set('@BG', !s.dark);
   },
   cmd(c) {
     M.sheet(null);
@@ -102,6 +103,7 @@ const M = {
       if (c === '@OPEN') return M.pick();
       if (c === '@LAYER') return app.doc ? M.sheet('mLayers') : M.res('먼저 도면을 열어 주세요', 'err');
       if (c === '@BG') { app.toggle('bg'); M.res(s.dark ? '배경: 어둡게' : '배경: 밝게'); return; }
+      if (c === '@BIGDIM') { const on = !M.bigDim(); try { localStorage.setItem('dwgm_bigdim', on ? '1' : '0'); } catch (e) { } M.res(on ? '치수 글자 크게 켬 — 지금 화면에서 잘 보이는 크기로 넣어요' : '치수 글자 크게 끔 — 도면의 치수 크기 그대로'); return; }
       if (c === '@SNAP') { s.osnapOn = !s.osnapOn; app.saveSettings(); M.res(s.osnapOn ? '자석(스냅) 켬 — 끝점·중심에 달라붙어요' : '자석(스냅) 끔'); return; }
       if (c === '@ORTHO') { s.ortho = !s.ortho; app.saveSettings(); M.res(s.ortho ? '직교 켬 — 가로·세로로만 그려요' : '직교 끔'); return; }
       if (c === '@IMG') return M.saveImage();
@@ -394,6 +396,20 @@ const M = {
     a.setPrompt = (t, k) => { sp0(t, k); M.syncCmd(); };
     const fr0 = a.frame.bind(a);
     a.frame = () => { fr0(); if (M._lt) M.drawLoupe(); };
+    // 폰: 새 치수 글자가 화면에서 너무 작으면 보기 좋은 크기로 키움 (더보기 → 치수 크게 로 끄고 켬)
+    const ds0 = a.dimStyle.bind(a);
+    a.dimStyle = (pt) => {
+      const st = ds0(pt);
+      if (!M.bigDim() || !a.viewer || !(st.txt > 0)) return st;
+      const want = 18 / a.viewer.scale; // 화면에서 글자 높이 18px 이상
+      if (st.txt >= want) return st;
+      const e10 = Math.pow(10, Math.floor(Math.log10(want)));
+      const nice = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].map((m) => m * e10).find((v) => v >= want) || want;
+      const f = nice / st.txt;
+      for (const k of ['txt', 'asz', 'exo', 'exe', 'gap']) if (st[k]) st[k] *= f;
+      return st;
+    };
+    a.dimSizeHint = () => {};
     a.openDialog = () => M.pick();
     a.save = () => M.saveDxf();
     a.addRecent = () => {}; a.queueThumb = () => {}; a.makeThumb = async () => {};
