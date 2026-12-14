@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16191c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>DWG 뷰어</title>
+<style>
+:root{
+  --bg:#f3f4f6; --panel:#fbfbfc; --white:#ffffff; --line:#d4d7dc; --line2:#e3e5e9; --text:#1f2328; --sub:#5b6370; --mute:#8a919c;
+  --blue:#2563eb; --blue2:#1d4ed8; --bluebg:#e8efff; --bluebd:#93b4f5; --red:#d92d20; --green:#16a34a;
+  --mono:'Consolas','IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Malgun Gothic','맑은 고딕',system-ui,sans-serif;font-size:13px;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+#app{display:flex;flex-direction:column;height:100%}
+/* 메뉴 */
+#menubar{display:flex;align-items:center;gap:2px;padding:2px 8px;background:var(--white);border-bottom:1px solid var(--line2);position:relative;z-index:30}
+.menu{position:relative}
+.menu>button{border:0;background:transparent;padding:6px 10px;border-radius:4px}
+.menu>button:hover,.menu.open>button{background:#eef0f3}
+.menu .items{display:none;position:absolute;top:100%;left:0;min-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.16);padding:4px;z-index:40}
+.menu.open .items{display:block}
+.items button{display:flex;justify-content:space-between;gap:20px;width:100%;border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:5px}
+.items button:hover{background:var(--bluebg)}
+.items button span:last-child{color:var(--mute);font-family:var(--mono);font-size:12px}
+.items hr{border:0;border-top:1px solid var(--line2);margin:4px 2px}
+/* 도구줄 */
+#toolbar{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;padding:5px 8px;background:#fbfbfc;border-bottom:1px solid var(--line)}
+.tg{display:flex;gap:2px;padding-right:6px;border-right:1px solid #e0e2e6}
+.tg:last-child{border-right:0}
+.tb{min-width:44px;height:44px;border:0;border-radius:6px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 5px}
+.tb:hover{background:#eef0f3}
+.tb small{font-family:var(--mono);font-size:10px;color:#6b7280}
+.tb.hot{border:1px solid var(--bluebd);background:var(--bluebg);color:var(--blue2)}
+.tb.hot small{color:#3b5fc0}
+.tb.acc{border:1px solid #f0a64a;background:#fff3e2;color:#b45309;font-weight:800;margin-left:2px}
+.tb.acc span{font-weight:800}
+.tb.acc small{color:#c2700f;font-weight:600}
+.tb.acc:hover{background:#ffe6c4}
+.tb.acc2{border:1px solid #8b7cf6;background:#f1efff;color:#5b3fd6;font-weight:800;margin-left:2px}
+.tb.acc2 span{font-weight:800}
+.tb.acc2 small{color:#6d5ae0;font-weight:600}
+.tb.acc2:hover{background:#e4dfff}
+.tb.acc2.on{background:#5b3fd6;color:#fff}.tb.acc2.on small{color:#e4dfff}
+#myPal{position:fixed;z-index:60;background:#fff;border:1px solid #c9c2fb;border-radius:10px;box-shadow:0 8px 28px rgba(30,20,80,.22);min-width:180px;max-width:520px;user-select:none}
+#myPal .ph{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 10px;cursor:move;background:#f1efff;border-bottom:1px solid #e0dbff;border-radius:10px 10px 0 0;font-size:13px;font-weight:800;color:#5b3fd6}
+#myPal .ph .sp{flex:1 1 auto}
+#myPal .ph button{height:24px;border:1px solid #c9c2fb;background:#fff;border-radius:6px;font-size:12px;padding:0 8px;color:#5b3fd6;font-weight:700}
+#myPal .pb{display:flex;flex-wrap:wrap;gap:4px;padding:8px}
+#myPal .pb .tb{position:relative;border:1px solid #e3e5e9;background:#fafbfc}
+#myPal .pb .tb:hover{background:#f1efff;border-color:#c9c2fb}
+#myPal .pb .tb .x{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#ef4444;color:#fff;font-size:10px;line-height:16px;display:none;border:0;padding:0}
+#myPal .pb .tb:hover .x{display:block}
+#myPal .pb .tb.dragging{opacity:.4}
+#myPal .empty{font-size:12px;color:#6b7280;padding:4px 2px}
+#myPal .ps{border-top:1px solid #eee;padding:8px}
+#myPal .ps input{width:100%;height:32px;border:1px solid #c9c2fb;border-radius:7px;padding:0 10px;font-size:13px;box-sizing:border-box}
+#myPal .ps .res{max-height:260px;overflow:auto;margin-top:6px}
+#myPal .ps .it{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+#myPal .ps .it:hover,#myPal .ps .it.cur{background:#f1efff}
+#myPal .ps .it b{font-family:var(--mono);font-size:11px;color:#5b3fd6;min-width:44px}
+#myPal .ps .it .d{color:#6b7280;font-size:11px;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#myPal .ps .it.done{opacity:.45;cursor:default}
+/* 탭 */
+#tabbar{display:none;align-items:flex-end;gap:2px;padding:4px 8px 0;background:#e6e8ec;border-bottom:1px solid var(--line);overflow-x:auto;flex:0 0 auto}
+.tab{display:flex;align-items:center;gap:6px;max-width:240px;height:30px;padding:0 6px 0 12px;border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;background:#f3f4f6;color:var(--sub);cursor:pointer;flex:0 0 auto}
+.tab.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 -2px 0 var(--blue) inset}
+.tab .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab .tx{border:0;background:transparent;color:var(--mute);width:22px;height:22px;border-radius:4px;font-size:11px}
+.tab .tx:hover{background:#e3e5e9;color:var(--text)}
+.tadd{height:28px;width:30px;border:0;background:transparent;font-size:18px;color:var(--sub);border-radius:6px;margin-bottom:1px}
+.tadd:hover{background:#d8dbe0}
+/* 본문 */
+#main{flex:1 1 auto;display:flex;min-height:0}
+#canvasWrap{flex:1 1 auto;position:relative;min-width:0;overflow:hidden;background:#1e2329}
+#canvasWrap canvas{position:absolute;left:0;top:0}
+#over{cursor:default}
+#emptyMsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#c9d1d9;pointer-events:none}
+#emptyMsg b{font-size:20px}
+#emptyMsg .btn{pointer-events:auto}
+#emptyMsg:has(.rs){pointer-events:auto;justify-content:flex-start;padding:48px 16px 24px;overflow:auto}
+.rs{width:760px;max-width:100%;display:flex;flex-direction:column;gap:14px;color:#e6edf3}
+.rs .hd{display:flex;align-items:baseline;gap:10px}
+.rs .hd h1{font-size:22px;margin:0;font-weight:800;color:#fff}
+.rs .hd .v{font-size:12px;color:#8b949e}
+.rs .acts{display:flex;gap:10px}
+.rs .big{flex:1 1 0;min-height:64px;border-radius:12px;border:1px dashed #3d4654;background:#161b22;color:#c9d1d9;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;padding:0 12px;text-align:center}
+.rs .big.pri{border:0;background:#2563eb;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.rs .big.pri:hover{background:#1d4ed8}
+.rs .big .k{opacity:.75;font-weight:600;font-size:12px}
+.rs .bar{display:flex;align-items:center;gap:10px;margin-top:6px}
+.rs .bar b{font-size:15px;color:#fff}
+.rs .bar .cnt{font-size:12px;color:#8b949e}
+.rs .sp{flex:1 1 auto}
+.rs .bar input{width:220px;height:30px;border-radius:7px;border:1px solid #3d4654;background:#0d1117;color:#e6edf3;padding:0 10px;font-size:12px}
+.rs .list{border:1px solid #30363d;border-radius:12px;overflow:hidden;background:#11161d}
+.rs .grp{font-size:11px;color:#8b949e;padding:8px 14px 4px;background:#0d1117;font-weight:700}
+.rs .row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #21262d;cursor:pointer}
+.rs .row:hover{background:#1a2230}
+.rs .tag{width:44px;height:34px;flex:0 0 44px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;font-family:var(--mono)}
+.rs .thumb{position:relative;width:96px;height:72px;flex:0 0 96px;border-radius:8px;overflow:hidden;background:#0d1117;border:1px solid #30363d;display:flex;align-items:center;justify-content:center}
+.rs .thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.rs .thumb .tg{position:absolute;left:4px;bottom:4px;font-size:9.5px;font-weight:800;font-family:var(--mono);padding:1px 5px;border-radius:4px}
+.rs .thumb img + .tg{opacity:.92}
+.rs .thumb .tg.dwg{background:#1d3a6b;color:#9cc3ff}.rs .thumb .tg.dxf{background:#3b2a12;color:#ffc879}
+.rs .thumb .tg:only-child{position:static;font-size:12px;padding:4px 8px}
+.rs .row{padding:8px 14px}
+.rs .row.miss .thumb{opacity:.4}
+#emptyMsg.lt .rs .thumb{background:#f6f8fa;border-color:#d0d7de}
+#emptyMsg.lt .rs .thumb .tg.dwg{background:#dbe6ff;color:#1d4ed8}#emptyMsg.lt .rs .thumb .tg.dxf{background:#fff0d6;color:#b45309}
+#recentPop .r .pt{position:relative;width:56px;height:42px;flex:0 0 56px;border-radius:5px;overflow:hidden;background:#f3f4f6;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center}
+#recentPop .r .pt img{width:100%;height:100%;object-fit:contain}
+#recentPop .r .pt img + .t{position:absolute;left:2px;bottom:2px;font-size:8.5px;padding:0 3px}
+.rs .tag.dwg{background:#1d3a6b;color:#9cc3ff}.rs .tag.dxf{background:#3b2a12;color:#ffc879}
+.rs .nm{flex:1 1 auto;min-width:0}
+.rs .nm b{display:block;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs .nm span{display:block;font-size:11.5px;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.rs .when{font-size:12px;color:#8b949e;width:96px;text-align:right;flex:0 0 96px}
+.rs .pin,.rs .x{border:0;background:transparent;cursor:pointer;width:26px;height:26px;border-radius:6px;font-size:15px;color:#f0b429;padding:0}
+.rs .pin.off{color:#3d4654}.rs .row:hover .pin.off{color:#8b949e}
+.rs .x{color:#6e7681;font-size:13px}
+.rs .pin:hover,.rs .x:hover{background:#2a3342}
+.rs .row.miss .nm b{color:#6e7681;text-decoration:line-through}
+.rs .row.miss .when{color:#f85149}
+.rs .none,.rs .none0{padding:18px;text-align:center;color:#8b949e;font-size:13px}
+.rs .none0{border:1px dashed #30363d;border-radius:12px}
+.rs .foot{font-size:11.5px;color:#6e7681;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.rs .foot .clr{border:1px solid #30363d;background:transparent;color:#8b949e;border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
+#emptyMsg.lt .rs{color:#1f2328}
+#emptyMsg.lt .rs .hd h1,#emptyMsg.lt .rs .bar b,#emptyMsg.lt .rs .nm b{color:#1f2328}
+#emptyMsg.lt .rs .big{background:#f6f8fa;border-color:#c9d1d9;color:#57606a}
+#emptyMsg.lt .rs .big.pri{background:#2563eb;color:#fff}
+#emptyMsg.lt .rs .bar input{background:#fff;border-color:#d0d7de;color:#1f2328}
+#emptyMsg.lt .rs .list{background:#fff;border-color:#d0d7de}
+#emptyMsg.lt .rs .grp{background:#f6f8fa}
+#emptyMsg.lt .rs .row{border-top-color:#eaeef2}
+#emptyMsg.lt .rs .row:hover{background:#eef4ff}
+#emptyMsg.lt .rs .tag.dwg{background:#dbe6ff;color:#1d4ed8}#emptyMsg.lt .rs .tag.dxf{background:#fff0d6;color:#b45309}
+#emptyMsg.lt .rs .pin.off{color:#d0d7de}
+#emptyMsg.lt .rs .pin:hover,#emptyMsg.lt .rs .x:hover{background:#eaeef2}
+#bigView{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--canvas,#1e2128)}
+#bigView .bvbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fff7ed;border-bottom:1px solid #fed7aa;font-size:13px;color:#7c2d12;flex:0 0 auto}
+#bigView .bvbar .ro{font-size:11px;font-weight:800;background:#fb923c;color:#fff;border-radius:999px;padding:1px 8px;margin:0 4px}
+#bigView .bvbar .sp{flex:1 1 auto}
+#bigView .bvbar button{height:28px;border:1px solid #fdba74;background:#fff;border-radius:7px;padding:0 10px;font-size:12.5px;font-weight:700;color:#9a3412;cursor:pointer}
+#bigView .bvbar button:hover{background:#ffedd5}
+#bigView .bvbar button.on{background:#ea580c;color:#fff;border-color:#ea580c}
+#bigView .bvbar button.cut{border-color:#16a34a;color:#15803d}
+#bigView .bvbar button.cut.on{background:#16a34a;color:#fff}
+#bigView .bvhint{font-size:12px;padding:4px 12px;background:rgba(255,247,237,.92);color:#9a3412;border-bottom:1px solid #fed7aa;flex:0 0 auto}
+#bigView .bvarea{flex:1 1 auto;position:relative;min-height:0;overflow:hidden}
+#bigView .bvarea canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;cursor:grab}
+#bigView .bvwait{position:absolute;right:14px;bottom:12px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;padding:5px 10px;border-radius:999px;display:none}
+#bigBack{position:absolute;right:16px;top:12px;z-index:25;height:34px;border-radius:999px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;font-weight:800;padding:0 14px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#bigBack:hover{background:#ffedd5}
+.tbsplit{display:flex;align-items:stretch}
+.tbsplit .tb{border-top-right-radius:0;border-bottom-right-radius:0}
+.tbsplit .dd{width:16px;border:0;background:transparent;border-radius:0 6px 6px 0;font-size:10px;color:#6b7280;cursor:pointer;padding:0}
+.tbsplit:hover .tb,.tbsplit:hover .dd{background:#eef2f7}
+.tbsplit .dd.on{background:#dbe6ff!important;color:#1d4ed8}
+#recentPop{position:fixed;z-index:80;width:460px;max-width:calc(100vw - 8px);background:#fff;border:1px solid #d0d4da;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;font-size:13px}
+#recentPop .h{display:flex;align-items:center;padding:8px 12px;background:#f6f8fa;border-bottom:1px solid #e5e7eb;font-weight:800;color:#1f2328}
+#recentPop .h .sp{flex:1}
+#recentPop .h input{width:150px;height:26px;border:1px solid #d0d4da;border-radius:6px;padding:0 8px;font-size:12px}
+#recentPop .body{max-height:420px;overflow:auto}
+#recentPop .r{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #f0f1f3;cursor:pointer}
+#recentPop .r:first-child{border-top:0}
+#recentPop .r:hover{background:#eef4ff}
+#recentPop .r .t{font-size:10px;font-weight:800;font-family:var(--mono);padding:2px 5px;border-radius:4px}
+#recentPop .r .t.dwg{background:#dbe6ff;color:#1d4ed8}#recentPop .r .t.dxf{background:#fff0d6;color:#b45309}
+#recentPop .r .n{flex:1;min-width:0}
+#recentPop .r .n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#recentPop .r .n span{display:block;font-size:11px;color:#6b7280;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#recentPop .r .w{font-size:11px;color:#6b7280;white-space:nowrap}
+#recentPop .r.miss .n b{color:#9ca3af;text-decoration:line-through}#recentPop .r.miss .w{color:#dc2626}
+#recentPop .r .open{font-size:10px;color:#16a34a;font-weight:700;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:4px;padding:1px 5px;white-space:nowrap}
+#recentPop .none{padding:16px;text-align:center;color:#6b7280}
+#recentPop .f{padding:7px 12px;background:#f6f8fa;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;display:flex;gap:10px}
+#loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,20,25,.55);color:#fff;font-size:16px;z-index:20}
+#loading.show{display:flex}
+#loading div{background:#2b313a;padding:18px 26px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#tip{position:absolute;pointer-events:none;background:rgba(255,255,255,.95);color:#1f2328;border:1px solid #c9cdd4;border-radius:4px;padding:2px 6px;font-size:12px;white-space:nowrap;display:none;z-index:5}
+#textEdit{position:absolute;display:none;z-index:6;border:1px solid var(--blue);background:#fff;padding:2px 4px;min-width:120px;font-size:14px}
+/* 오른쪽 */
+#side{width:260px;flex:0 0 260px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#side.hide{display:none}
+.sideHead{padding:10px 12px 8px;font-weight:700;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:center}
+.sideHead button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:400}
+#layerList{flex:1 1 50%;overflow:auto;padding:4px 6px;min-height:80px}
+.lrow{display:flex;align-items:center;gap:8px;height:30px;padding:0 6px;border-radius:6px}
+.lrow:hover{background:#f0f2f5}
+.lrow.cur{background:var(--bluebg)}
+.lrow .sw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:0 0 14px}
+.lrow .nm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .eye{border:0;background:transparent;font-size:12px;color:var(--green);min-width:26px}
+.lrow.off .nm{color:var(--mute)} .lrow.off .eye{color:var(--mute)}
+#props{flex:0 0 auto;max-height:50%;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line2)}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prow span:first-child{color:var(--sub);flex:0 0 auto}
+.prow span:last-child,.prow select{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow select{max-width:150px;border:1px solid var(--line);border-radius:5px;padding:2px 4px;background:#fff}
+.csw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25);vertical-align:-2px;margin-right:5px}
+.btn{height:34px;border:1px solid #c9cdd4;border-radius:8px;background:#fff;padding:0 12px}
+.btn:hover{background:#f5f7fb}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.btn.pri:hover{background:var(--blue2)}
+.btn.sm{height:28px;font-size:12px;padding:0 8px}
+/* 명령줄 */
+#cmdArea{background:#fff;border-top:1px solid var(--line);font-family:var(--mono),'Malgun Gothic',monospace;font-size:12.5px}
+#cmdHist{padding:4px 12px 2px;color:#6b7280;height:58px;overflow:auto;white-space:pre-wrap;user-select:text}
+#cmdHist .err{color:var(--red)} #cmdHist .ok{color:#1f2328}
+#cmdLine{display:flex;align-items:center;gap:8px;margin:2px 8px 6px;padding:0 10px;height:32px;border:1px solid var(--bluebd);border-radius:6px;background:#f8faff}
+#cmdPrompt{color:var(--blue2);font-weight:600;white-space:nowrap;max-width:70%;overflow:hidden;text-overflow:ellipsis}
+#cmdInput{flex:1 1 auto;border:0;background:transparent;outline:none;font-family:inherit;font-size:13px;text-transform:none}
+#cmdKw{display:flex;gap:4px}
+#cmdKw button{border:1px solid var(--bluebd);background:#fff;color:var(--blue2);border-radius:4px;padding:1px 7px;font-size:12px}
+/* 상태줄 */
+#status{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:3px 10px;min-height:30px;background:#eef0f3;border-top:1px solid var(--line);font-size:12px;color:#3d4451}
+#coord{font-family:var(--mono);min-width:200px}
+.sep{color:#b5bac3}
+.tgl{height:22px;padding:0 8px;border-radius:4px;border:1px solid #c9cdd4;background:#fff;color:#5b6370;font-size:12px}
+.tgl.on{border-color:var(--bluebd);background:var(--bluebg);color:var(--blue2)}
+#fileInfo{margin-left:auto;color:var(--sub)}
+/* 떠 있는 창 */
+.win{position:fixed;background:#fff;border:1px solid #c9cdd4;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.22);display:none;flex-direction:column;z-index:50;max-height:92vh}
+.win.show{display:flex}
+.winHead{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 14px;background:#f5f7fb;border-bottom:1px solid var(--line2);border-radius:10px 10px 0 0;cursor:move;flex:0 0 auto}
+.winHead b{font-size:13.5px}
+.winHead button{width:32px;height:28px;border:0;background:transparent;color:var(--sub);border-radius:5px;font-size:14px}
+.winHead button:hover{background:#e6e8ec}
+.winBody{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row label,.lab{color:#3d4451}
+.num{width:70px;height:32px;border:1px solid #c9cdd4;border-radius:6px;padding:0 8px}
+.seg{display:flex;border:1px solid #c9cdd4;border-radius:6px;overflow:hidden}
+.seg button{height:30px;padding:0 10px;border:0;border-left:1px solid #c9cdd4;background:#fff;font-size:12px}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--blue);color:#fff}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{width:30px;height:30px;border-radius:6px;border:1px solid #c9cdd4}
+.swatches button.on{border:2px solid var(--blue);box-shadow:inset 0 0 0 2px #fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:28px;padding:0 10px;border-radius:14px;border:1px solid #c9cdd4;background:#fff;font-size:12px}
+.chip.add{border-style:dashed;color:var(--sub)}
+.hint{font-size:12px;color:var(--sub);line-height:1.5}
+.preview{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:#f5f7fb}
+/* 도움말 */
+#helpBody{display:flex;flex-direction:row;padding:0;gap:0;min-height:0;flex:1 1 auto}
+#helpCats{width:130px;flex:0 0 130px;display:flex;flex-direction:column;gap:2px;padding:10px 8px;background:#fbfbfc;border-right:1px solid var(--line2)}
+#helpCats button{height:36px;text-align:left;padding:0 12px;border:0;border-radius:6px;background:transparent}
+#helpCats button.on{background:var(--bluebg);color:var(--blue2);font-weight:700}
+#helpList{width:420px;flex:0 0 420px;overflow:auto;border-right:1px solid var(--line2)}
+.hrow{display:grid;grid-template-columns:78px 120px 1fr;width:100%;align-items:center;min-height:38px;padding:0 12px;border:0;border-bottom:1px solid #f1f2f4;text-align:left;background:#fff}
+.hrow:hover{background:#f7f9fc}
+.hrow.on{background:#eef3ff}
+.hrow b{font-family:var(--mono);font-weight:600;color:var(--blue2)}
+.hrow span:last-child{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#helpDetail{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px 18px;overflow:auto}
+.step{display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.step i{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--red);color:var(--red);font-size:12px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center}
+.tipbox{padding:10px 12px;border-radius:8px;background:#f5f7fb;line-height:1.5;color:#3d4451}
+/* 색 고르기 */
+#colorPop{position:fixed;display:none;z-index:80;background:#fff;border:1px solid #c9cdd4;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.22);padding:10px;width:316px}
+#colorPop.show{display:block}
+#colorPop .std{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+#colorPop .std button,#colorPop .grid button{border:1px solid rgba(0,0,0,.2);border-radius:3px;padding:0}
+#colorPop .std button{width:26px;height:26px}
+#colorPop .grid{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin-top:6px}
+#colorPop .grid button{height:12px}
+#colorPop .opt{display:flex;gap:6px;margin-top:8px}
+/* 모달 */
+#modalBack{position:fixed;inset:0;background:rgba(15,20,25,.35);display:none;z-index:90}
+#modalBack.show{display:block}
+#modal{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:20px 22px;min-width:380px;max-width:560px;display:none;z-index:91}
+#modal.show{display:block}
+#modal p{margin:0 0 16px;line-height:1.6;white-space:pre-wrap}
+#modal .btns{display:flex;gap:8px;justify-content:flex-end}
+/* 인쇄 */
+#printPrev{background:#e6e8ec;border-radius:8px;display:flex;align-items:center;justify-content:center;height:300px}
+#printPrev canvas{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#printArea{display:none}
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{display:block;position:fixed;left:0;top:0}
+  #printArea img{display:block}
+}
+</style>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<div id="app">
+  <div id="menubar"></div>
+  <div id="toolbar"></div>
+  <div id="tabbar"></div>
+  <div id="main">
+    <div id="canvasWrap">
+      <canvas id="base"></canvas>
+      <canvas id="over"></canvas>
+      <div id="emptyMsg"><b>도면을 열어 주세요</b><span>Ctrl+O 또는 파일을 이 창에 끌어다 놓아도 돼요</span><button class="btn pri" id="emptyOpen">도면 열기</button></div>
+      <div id="tip"></div>
+      <input id="textEdit" autocomplete="off">
+      <div id="loading"><div id="loadingMsg">여는 중…</div></div>
+    </div>
+    <div id="side">
+      <div class="sideHead"><span>레이어</span><span><button id="layAllOn">모두 켬</button></span></div>
+      <div id="layerList"></div>
+      <div class="sideHead"><span>선택한 것</span><span id="selCount" style="font-weight:400;color:var(--sub)"></span></div>
+      <div id="props"></div>
+    </div>
+  </div>
+  <div id="cmdArea">
+    <div id="cmdHist"></div>
+    <div id="cmdLine"><span id="cmdPrompt">명령:</span><input id="cmdInput" autocomplete="off" spellcheck="false"><span id="cmdKw"></span></div>
+  </div>
+  <div id="status">
+    <span id="coord">X 0.00  Y 0.00</span>
+    <span class="sep">|</span>
+    <button class="tgl" id="tOsnap" title="객체 스냅 켜기/끄기 (F3)">스냅 F3</button>
+    <span id="snapBtns" style="display:flex;gap:4px"></span>
+    <span class="sep">|</span>
+    <button class="tgl" id="tOrtho" title="수평·수직으로만 (F8)">직교 F8</button>
+    <button class="tgl" id="tTrack" title="스냅점에서 줄 맞추기 (F11)">추적 F11</button>
+    <span class="sep">|</span>
+    <button class="tgl" id="tBg" title="배경색 바꾸기">배경</button>
+    <button class="tgl" id="tSide" title="오른쪽 창 보이기/숨기기">레이어 창</button>
+    <button class="tgl" id="tLfac" style="display:none"></button>
+    <span id="fileInfo"></span>
+  </div>
+</div>
+
+<!-- 번호 풍선 창 -->
+<div class="win" id="winBN" style="width:310px">
+  <div class="winHead"><b>① 번호 풍선</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div class="row"><label for="bnNext">다음 번호</label>
+      <div style="display:flex;gap:4px;align-items:center"><input id="bnNext" class="num" style="width:60px;text-align:center;font-weight:700;font-size:15px">
+      <button class="btn sm" id="bnUp" aria-label="번호 올리기">▲</button><button class="btn sm" id="bnDown" aria-label="번호 내리기">▼</button></div></div>
+    <div class="row"><span class="lab">모양</span><div class="seg" id="bnShape"><button data-v="circle">동그라미</button><button data-v="square">네모</button><button data-v="text">숫자만</button></div></div>
+    <div class="row"><label for="bnDia">동그라미 지름</label><input id="bnDia" class="num"></div>
+    <div class="row"><label for="bnTxt">숫자 크기</label><input id="bnTxt" class="num"></div>
+    <div><div class="lab" style="margin-bottom:6px">색</div><div class="swatches" id="bnColors"></div></div>
+    <div class="row" style="justify-content:flex-start"><input type="checkbox" id="bnLeader" style="width:16px;height:16px"><label for="bnLeader">지시선(화살표) 달기</label></div>
+    <div class="preview"><canvas id="bnPrev" width="56" height="56"></canvas><div style="display:flex;flex-direction:column;gap:2px"><span class="hint">미리보기</span><span id="bnPrevTxt"></span></div></div>
+    <div><div class="lab" style="margin-bottom:6px">즐겨찾기 <span class="hint">(누르면 적용 · 오른쪽 클릭하면 지우기)</span></div><div class="chips" id="bnFavs"></div></div>
+    <div style="display:flex;gap:8px"><button class="btn pri" id="bnGo" style="flex:1 1 auto;height:40px">▶ 찍기 시작</button><button class="btn" id="bnRenum" style="height:40px">번호 다시 매기기</button></div>
+    <div class="hint" id="bnHint">[찍기 시작]을 누르고 도면을 클릭하면 번호가 놓여요. 색·크기를 바꾸면 다음 클릭부터 바로 적용돼요.</div>
+  </div>
+</div>
+
+<!-- 도움말 창 -->
+<div class="win" id="winHelp" style="width:1000px;height:640px">
+  <div class="winHead"><b>? 명령어 도움말</b><button data-close>✕</button></div>
+  <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line2)"><label for="helpQ">찾기</label><input id="helpQ" placeholder="명령어나 하고 싶은 일로 찾아요 (예: 복사, 치수, 번호)" style="flex:1 1 auto;height:34px;border:1px solid #c9cdd4;border-radius:8px;padding:0 12px"></div>
+  <div class="winBody" id="helpBody"><div id="helpCats"></div><div id="helpList"></div><div id="helpDetail"></div></div>
+</div>
+
+<!-- 치수 색 바꾸기 -->
+<div class="win" id="winDcol" style="width:340px">
+  <div class="winHead"><b>치수 색 바꾸기</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div><div class="lab" style="margin-bottom:6px">바꿀 치수</div>
+      <div style="display:flex;flex-direction:column;gap:6px" id="dcolTarget">
+        <label><input type="radio" name="dct" value="sel"> 지금 선택한 치수 <span id="dcolSelN" class="hint"></span></label>
+        <label><input type="radio" name="dct" value="all"> 도면 안 치수 전부 <span id="dcolAllN" class="hint"></span></label>
+        <label><input type="radio" name="dct" value="orig"> 원래 도면 치수만</label>
+        <label><input type="radio" name="dct" value="mine"> 내가 넣은 치수만</label>
+      </div></div>
+    <div class="row"><span class="lab">한 번에 전부</span><button class="btn sm" id="dcolAllBtn">색 고르기…</button></div>
+    <div style="border-top:1px solid var(--line2);padding-top:10px;display:flex;flex-direction:column;gap:8px">
+      <div class="row"><span class="lab">치수선·화살표</span><button class="btn sm" data-part="dim">바꾸지 않음</button></div>
+      <div class="row"><span class="lab">보조선</span><button class="btn sm" data-part="ext">바꾸지 않음</button></div>
+      <div class="row"><span class="lab">치수 글자</span><button class="btn sm" data-part="text">바꾸지 않음</button></div>
+    </div>
+    <div style="display:flex;gap:8px"><button class="btn pri" id="dcolApply" style="flex:1 1 auto">적용</button><button class="btn" id="dcolPick">도면에서 고르기</button></div>
+    <div class="hint">적용한 뒤에도 Ctrl+Z 로 되돌릴 수 있어요.</div>
+  </div>
+</div>
+
+<!-- 치수 설정 -->
+<div class="win" id="winDimSet" style="width:330px">
+  <div class="winHead"><b>치수 설정 (새로 그리는 치수)</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div class="row" style="justify-content:flex-start"><input type="checkbox" id="dsAuto" style="width:16px;height:16px"><label for="dsAuto">도면의 치수 스타일 크기 따르기 (크기를 직접 넣으면 자동으로 꺼져요)</label></div>
+    <div class="row"><label for="dsTxt">글자 크기</label><input id="dsTxt" class="num"></div>
+    <div class="row"><label for="dsAsz">화살표 크기</label><input id="dsAsz" class="num"></div>
+    <div class="row"><label for="dsDec">소수점 자리 (각도 포함)</label><input id="dsDec" class="num"></div>
+    <div class="row"><span class="lab">각도 표시</span><div class="seg" id="dsAunit"><button data-v="dec">소수 (1.111°)</button><button data-v="dms">도분초 (1°6'40")</button></div></div>
+    <div class="row"><span class="lab">내 치수 색</span><button class="btn sm" id="dsColor"></button></div>
+    <div class="row"><span class="lab">치수 축척</span><div class="seg" id="dsLfacMode"><button data-v="auto">자동</button><button data-v="man">직접</button></div></div>
+    <div class="row"><label for="dsLfac">배율 (×)</label><div style="display:flex;gap:6px;align-items:center"><input id="dsLfac" class="num" style="width:80px"><button class="btn sm" id="dsLfacPick">치수 클릭해서 맞추기</button></div></div>
+    <div class="hint" id="dsLfacInfo"></div>
+    <div class="hint" id="dsInfo"></div>
+  </div>
+</div>
+
+<!-- 인쇄 -->
+<div class="win" id="winPrint" style="width:560px">
+  <div class="winHead"><b>인쇄 · PDF</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div id="printPrev"><canvas id="printCanvas"></canvas></div>
+    <div class="row"><span class="lab">범위</span><div class="seg" id="prRange"><button data-v="ext">도면 전체</button><button data-v="view">지금 화면</button><button data-v="win">창으로 지정</button></div></div>
+    <div class="row"><span class="lab">용지</span><div class="seg" id="prPaper"><button data-v="A4">A4</button><button data-v="A3">A3</button><button data-v="A5">A5</button><button data-v="B4">B4</button></div></div>
+    <div class="row"><span class="lab">방향</span><div class="seg" id="prOrient"><button data-v="auto">자동</button><button data-v="land">가로</button><button data-v="port">세로</button></div></div>
+    <div class="row"><span class="lab">축척</span><div style="display:flex;gap:6px;align-items:center"><div class="seg" id="prScaleMode"><button data-v="fit">용지에 맞추기</button><button data-v="fix">축척 지정</button></div><span>1 :</span><input id="prScale" class="num" style="width:90px"></div></div>
+    <div class="row"><span class="lab">색</span><div class="seg" id="prColor"><button data-v="bw">흑백</button><button data-v="color">색 그대로</button></div></div>
+    <div class="row"><span class="lab">선 굵기</span><div class="seg" id="prLW"><button data-v="0.13">얇게</button><button data-v="0.25">보통</button><button data-v="0.4">굵게</button></div></div>
+    <div style="display:flex;gap:8px"><button class="btn pri" id="prGo" style="flex:1 1 auto;height:40px">인쇄 / PDF 저장…</button><button class="btn" data-close style="height:40px">닫기</button></div>
+    <div class="hint">PDF로 저장하려면 다음 창에서 프린터를 'PDF로 저장' 또는 'Microsoft Print to PDF'로 고르세요. 축척 지정은 도면 1단위 = 1mm 기준이에요.</div>
+  </div>
+</div>
+
+<!-- 여러 줄 글자 -->
+<div class="win" id="winMText" style="width:420px">
+  <div class="winHead"><b>여러 줄 글자</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div class="row"><label for="mtH">글자 크기</label><input id="mtH" class="num"></div>
+    <textarea id="mtText" rows="6" style="width:100%;border:1px solid #c9cdd4;border-radius:8px;padding:8px;resize:vertical;font-size:14px"></textarea>
+    <div style="display:flex;gap:8px"><button class="btn pri" id="mtOk" style="flex:1 1 auto">넣기</button><button class="btn" data-close>취소</button></div>
+  </div>
+</div>
+
+<!-- 단축키 설정 -->
+<div class="win" id="winKeys" style="width:420px">
+  <div class="winHead"><b>⚙ 단축키 설정</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div><b>빠른 색</b> <span class="hint">색 네모나 키 칸을 눌러서 바꿔요 · 키 칸에서 Delete 누르면 단축키 없애기</span></div>
+    <div id="keysColors" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="row"><span class="lab">마지막 색 다시 넣기</span><span id="keysReapply"></span></div>
+    <div style="border-top:1px solid var(--line2);padding-top:10px"><b>명령어 줄임말</b></div>
+    <div id="keysAlias" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div style="display:flex;gap:6px;align-items:center"><input id="keysNewAlias" class="num" placeholder="DD" style="width:70px"><span>→</span><input id="keysNewCmd" class="num" placeholder="DLI" style="width:90px"><button class="btn sm" id="keysAddBtn">추가</button></div>
+    <div style="display:flex;gap:8px;justify-content:space-between"><button class="btn sm" id="keysReset">빠른 색 처음대로</button><button class="btn pri" data-close>닫기</button></div>
+    <div class="hint">단축키는 Alt·Ctrl 과 함께 누르는 조합이나 F키만 돼요 (글자 키만 쓰면 명령어 입력이랑 겹쳐서요).</div>
+  </div>
+</div>
+
+<!-- 그림 복사 설정 -->
+<div class="win" id="winImg" style="width:380px">
+  <div class="winHead"><b>그림 복사 · 저장 설정</b><button data-close>✕</button></div>
+  <div class="winBody">
+    <div class="row"><span class="lab">배경</span><div class="seg" id="imBg"><button data-v="white">흰색</button><button data-v="black">검정</button></div></div>
+    <div class="row"><span class="lab">크기 (긴 쪽)</span><div class="seg" id="imSize"><button data-v="2000">보통 2000</button><button data-v="3000">선명 3000</button><button data-v="4000">아주 선명 4000</button></div></div>
+    <div class="row"><span class="lab">색</span><div class="seg" id="imColor"><button data-v="color">색 그대로</button><button data-v="bw">흑백</button></div></div>
+    <div class="row"><span class="lab">선 굵기</span><div class="seg" id="imLw"><button data-v="0.7">얇게</button><button data-v="1">보통</button><button data-v="1.6">굵게</button></div></div>
+    <div style="display:flex;gap:8px"><button class="btn pri" id="imGo" style="flex:1 1 auto;height:40px">지금 복사하기 (Ctrl+Shift+C)</button><button class="btn" id="imSave" style="flex:1 1 auto;height:40px">PNG 파일로 저장…</button></div>
+    <div class="hint">화면을 찍는 게 아니라 크게 다시 그려서 확대해도 글씨가 깨지지 않아요. 카톡에서 사진 화질을 '원본'으로 두면 더 선명하게 가요.</div>
+  </div>
+</div>
+
+<div id="colorPop"></div>
+<div id="modalBack"></div>
+<div id="modal"><p id="modalText"></p><div class="btns" id="modalBtns"></div></div>
+<div id="printArea"></div>
+
+<script src="dxf.js"></script>
+<script src="view.js"></script>
+<script src="app.js"></script>
+<script src="cmds.js"></script>
+<script src="edit.js"></script>
+<script src="ui.js"></script>
+<script src="bigview.js"></script>
+<script src="mobile.js"></script>
+</body>
+</html>
