@@ -1,5 +1,5 @@
 // 오프라인 실행 + 다른 앱에서 "공유"로 도면 받기
-const VER = 'dwgm-1.3';
+const VER = 'dwgm-1.4';
 const FILES = ['./', 'index.html', 'mobile.css', 'mobile.js', 'dxf.js', 'view.js', 'app.js', 'cmds.js', 'edit.js', 'ui.js', 'bigview.js', 'conv-worker.js', 'dwg2dxf.wasm', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'shim/index.js', 'shim/wasi.js', 'shim/fd.js', 'shim/fs_mem.js', 'shim/fs_opfs.js', 'shim/strace.js', 'shim/debug.js', 'shim/wasi_defs.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VER).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

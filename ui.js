@@ -29,7 +29,7 @@ const UI = {
       ['그리기', [['선', 'LINE', 'L'], ['구성선', 'XLINE', 'XL'], ['원', 'CIRCLE', 'C'], ['사각형', 'RECTANG', 'REC'], ['폴리선', 'PLINE', 'PL'], ['호', 'ARC', 'A'], ['타원', 'ELLIPSE', 'EL'], ['해치 (빗금·채우기)', 'HATCH', 'H'], ['간격 띄우기', 'OFFSET', 'O'], '-', ['한 줄 글자', 'DTEXT', 'DT'], ['여러 줄 글자', 'MTEXT', 'T']]],
       ['치수', [['수평·수직 치수', 'DIMLINEAR', 'DLI'], ['정렬 치수', 'DIMALIGNED', 'DAL'], ['반지름', 'DIMRADIUS', 'DRA'], ['지름', 'DIMDIAMETER', 'DDI'], ['각도', 'DIMANGULAR', 'DAN'], ['연속 치수', 'DIMCONTINUE', 'DCO'], ['기준선 치수', 'DIMBASELINE', 'DBA'], '-', ['거리 재기', 'DIST', 'DI'], ['면적 재기', 'AREA', 'AA'], ['좌표 보기', 'ID', 'ID'], '-', ['치수 색 바꾸기…', 'DCOL', 'DCOL'], ['축척 (고른 부분 크기 바꾸기)', 'SCALEBOX', 'SCB'], ['치수 축척', 'DIMLFAC', 'DLF'], ['치수에 맞게 실제 크기로', 'REALSIZE', 'RS'], ['치수 설정…', 'DIMSET', 'DST']]],
       ['도구', [['★ 내 버튼 칸 열기/닫기', 'MYBTN', 'MB'], ['① 번호 풍선', 'BN', 'F5'], ['번호 다시 매기기', 'BR', 'BR'], ['지시선 (화살표 + 글자)', 'LEADER', 'LE'], '-', ['객체 스냅 켜기/끄기', 'T_OSNAP', 'F3'], ['직교', 'T_ORTHO', 'F8'], ['스냅 추적', 'T_OTRACK', 'F11']]],
-      ['도움말', [['명령어 도움말', 'HELP', 'F1'], ['DWG 뷰어 정보', () => UI.alert('DWG 뷰어 v2.8\n\nDWG 읽기: LibreDWG (GPL v3, 소스 함께 제공)\n저장: DXF (오토캐드에서 열어 DWG로 다시 저장 가능)'), '']]],
+      ['도움말', [['명령어 도움말', 'HELP', 'F1'], ['DWG 뷰어 정보', () => UI.alert('DWG 뷰어 v2.9\n\nDWG 읽기: LibreDWG (GPL v3, 소스 함께 제공)\n저장: DXF (오토캐드에서 열어 DWG로 다시 저장 가능)'), '']]],
     ];
     const bar = $('menubar');
     for (const [title, items] of M) {

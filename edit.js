@@ -510,7 +510,9 @@ const Bnd = {
     const v = app.viewer;
     const cs = [[0, 0], [v.W, 0], [v.W, v.H], [0, v.H]].map((q) => v.s2w(q));
     const box = [Math.min(...cs.map((q) => q[0])), Math.min(...cs.map((q) => q[1])), Math.max(...cs.map((q) => q[0])), Math.max(...cs.map((q) => q[1]))];
-    const g = Geo.near(app, box, null);
+    // 치수·지시선은 경계로 안 씀 (치수를 넣은 뒤 면적·해치를 해도 영역이 안 쪼개지게)
+    const skip = new Set(app.doc.ents.filter((e) => e.type === 'DIMENSION' || e.type === 'LEADER' || e.type === 'MULTILEADER' || e.type === 'MLEADER'));
+    const g = Geo.near(app, box, skip);
     if (g.segs.length + g.arcs.length > 30000) return { err: '화면에 선이 너무 많아요 — 확대해서 다시 해 보세요' };
     // 모서리 목록 (선: bul 0 / 호: bulge)
     const raw = [];
@@ -935,7 +937,9 @@ Cmds.add({ name: 'AREA', alias: ['AA'], cat: '치수', title: '면적 재기', d
     const r = await pickPt(app, '첫 번째 꼭짓점 지정 또는 [객체(O)/안쪽 클릭(I)]:', { keywords: [KW('O', '객체'), KW('I', '안쪽 클릭')] });
     if (!r) return;
     if (r === 'O') {
-      const e = await app.getEnt('원·닫힌 폴리선·타원·해치 선택:', { filter: (x) => Path.ok(x) || x.type === 'ELLIPSE' || x.type === 'HATCH' }); if (!e) return;
+      let e = await app.getEnt('원·닫힌 폴리선·타원·해치 선택:', { filter: (x) => Path.ok(x) || x.type === 'ELLIPSE' || x.type === 'HATCH' }); if (!e) return;
+      // 해치와 원(선)이 겹쳐 있으면 정확한 원·선 쪽을 씀 (해치는 곡선을 잘게 나눈 근삿값이라 조금 작게 나옴)
+      if (e.type === 'HATCH') { const e2 = app.viewer.hitTest(app.mouse.w, 5 * App.TOL / app.viewer.scale, (x) => Path.ok(x) || x.type === 'ELLIPSE'); if (e2) e = e2; }
       const a = areaOfEnt(app, e); if (!a) { app.log('이 객체는 면적을 잴 수 없어요', 'err'); return; }
       show(a.area, a.per, a.open ? '  (열린 선이라 끝끼리 이은 것으로 계산)' : ''); return;
     }

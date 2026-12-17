@@ -29,7 +29,7 @@ body{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #mCmd{position:fixed;left:0;right:0;bottom:0;z-index:45;display:none;flex-direction:column;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#14243a;border-top:2px solid var(--macc);color:var(--mink)}
 #mCmd.show{display:flex}
 #mCmdTop{display:flex;align-items:flex-start;gap:8px}
-#cmdPrompt{flex:1 1 auto;font-size:15px;line-height:1.35;font-weight:600;color:#dbeafe}
+#cmdPrompt{flex:1 1 auto;font-size:15px;line-height:1.35;font-weight:600;color:#dbeafe;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}
 #mCmdName{font-size:11px;color:#93c5fd;font-weight:700;background:#1e3a5f;border-radius:6px;padding:2px 7px;white-space:nowrap}
 #mCmdRow{display:flex;gap:8px;flex-wrap:wrap}
 #cmdKw{display:contents}

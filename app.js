@@ -82,7 +82,7 @@ class App {
     this.viewer.resize();
     this.updateStatus();
     this.setPrompt();
-    this.log('DWG 뷰어 v2.8 — 명령어를 바로 치거나 위 버튼을 눌러요. 명령어 설명은 F1');
+    this.log('DWG 뷰어 v2.9 — 명령어를 바로 치거나 위 버튼을 눌러요. 명령어 설명은 F1');
     window.onCloseRequest = () => this.confirmClose();
     // 시작 파일
     try { const f = await Bridge.call('goStartupFile'); if (f) this.openPath(f); } catch (e) { }
@@ -330,7 +330,7 @@ class App {
   }
   updateTitle() {
     const nm = this.file ? this.file.name : '';
-    Bridge.call('goSetTitle', (this.modified ? '* ' : '') + (nm ? nm + ' — ' : '') + 'DWG 뷰어 v2.8');
+    Bridge.call('goSetTitle', (this.modified ? '* ' : '') + (nm ? nm + ' — ' : '') + 'DWG 뷰어 v2.9');
     $('fileInfo').textContent = nm ? (this.savedPath ? '저장: ' + this.savedPath.split(/[\\/]/).pop() : (this.file.isDwg ? 'DXF로 저장 · 원본은 그대로' : '원본은 그대로 · 새 이름으로 저장')) : '';
   }
   setModified(v) {

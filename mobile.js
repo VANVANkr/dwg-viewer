@@ -1,6 +1,6 @@
 // ===== DWG 뷰어 폰 버전: 터치 · 돋보기 · 큰 버튼 · 최근 목록 · DWG 변환(폰 안에서) =====
 'use strict';
-const MVER = '폰 v1.3';
+const MVER = '폰 v1.4';
 App.TOL = 2.4;
 window.__mock = {
   goStartupFile: () => '', goVersion: () => MVER, goConfirmClose: () => true, goQuit: () => true, goNewWindow: () => true,
@@ -49,7 +49,7 @@ const M = {
     document.body.appendChild(h(`<div id="mTop"><button id="mOpenB" aria-label="도면 열기">${SV(IC.open)}</button><div id="mName">DWG 뷰어</div><span id="mScale"></span><button id="mMoreB" aria-label="더보기">${SV(IC.more)}</button></div>`));
     const bar = [['MDIM', '치수', IC.dim], ['DIST', '거리', IC.dist], ['MANG', '각도', IC.ang], ['MAREA', '면적', IC.area], ['LINE', '선', IC.line], ['ROTATE', '회전', IC.rot], ['UNDO', '되돌리기', IC.undo]];
     document.body.appendChild(h(`<div id="mBar">${bar.map(([c, t, i]) => `<button data-c="${c}">${SV(i)}<span>${t}</span></button>`).join('')}</div>`));
-    document.body.appendChild(h(`<div id="mCmd"><div id="mCmdTop"><span id="mCmdName"></span></div><div id="mCmdRow"><button id="mPadB">123</button><button id="mOkB" class="ok">완료</button><button id="mEscB" class="cancel">취소</button></div></div>`));
+    document.body.appendChild(h(`<div id="mCmd"><div id="mCmdTop"><span id="mCmdName"></span></div><div id="mCmdRow"><button id="mPadB">숫자 입력</button><button id="mBnB">풍선 설정</button><button id="mOkB" class="ok">완료</button><button id="mEscB" class="cancel">취소</button></div></div>`));
     // 데스크톱 명령줄 요소를 폰 막대로 옮김 (앱이 그대로 글을 바꿔 줌)
     $('mCmdTop').appendChild($('cmdPrompt'));
     $('mCmdRow').insertBefore($('cmdKw'), $('mPadB'));
@@ -61,12 +61,32 @@ const M = {
       ${g('치수', [['DIMLINEAR', '수평·수직<br>(두 점)', IC.dim], ['DIMALIGNED', '비스듬한<br>치수', IC.aln], ['DIMRADIUS', '반지름', IC.rad], ['DIMDIAMETER', '지름', IC.dia], ['DIMANGULAR', '각도 치수', IC.angd], ['DIMCONTINUE', '연속 치수', IC.cont], ['BN', '번호 풍선', IC.bn], ['@BIGDIM', '치수 글자<br>크기', IC.set], ['DIMSET', '치수 설정', IC.set]])}
       ${g('재기 · 편집', [['ID', '좌표', IC.id], ['AREA', '면적<br>(점 찍기)', IC.pts], ['MOVE', '이동', IC.move], ['COPY', '복사', IC.copy], ['ERASE', '지우기', IC.del], ['REDO', '다시 실행', IC.redo]])}
       ${g('보기', [['ZE', '전체 보기', IC.ze], ['@LAYER', '레이어', IC.layer], ['@BG', '배경<br>밝게·어둡게', IC.bg], ['@SNAP', '자석(스냅)', IC.snap], ['@ORTHO', '직교', IC.ortho]])}
-      ${g('파일', [['@OPEN', '도면 열기', IC.open], ['@IMG', '그림 저장·<br>공유', IC.img], ['@DXF', 'DXF 저장', IC.save], ['HELP', '도움말', IC.hlp], ['@INFO', '정보', IC.info]])}
+      ${g('파일', [['@OPEN', '도면 열기', IC.open], ['@IMG', '그림 저장·<br>공유', IC.img], ['@DXF', 'DXF 저장', IC.save], ['HELP', '사용법', IC.hlp], ['@INFO', '정보', IC.info]])}
     </div>`));
     document.body.appendChild(h(`<div class="mSheet" id="mPad"><div class="grab"></div><div id="mPadShow" data-ph="길이 (방향은 50<90 처럼 각도)"></div><div id="mPadKeys">
-      ${['7', '8', '9', '⌫', '4', '5', '6', '-', '1', '2', '3', ',', '0', '.', '<', '확인'].map((k) => `<button class="${k === '확인' ? 'go' : /[⌫,<-]/.test(k) ? 'fn' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div>`));
+      ${['7', '8', '9', '⌫', '4', '5', '6', '-', '1', '2', '3', ',', '0', '.', '<', '확인'].map((k) => `<button class="${k === '확인' ? 'go' : /[⌫,<-]/.test(k) ? 'fn' : ''}" data-k="${k}">${k === '<' ? '&lt;<small style="font-size:11px;display:block;opacity:.7">방향</small>' : k}</button>`).join('')}</div></div>`));
     document.body.appendChild(h(`<div class="mSheet" id="mDimSize"><div class="grab"></div><h3>새로 넣는 치수 글자 크기 (화면에 보이는 크기 기준)</h3><div class="mGrid" id="mDimSizes"></div><div class="mInfo">· 확대·축소한 지금 화면에서 이 크기로 보이게 넣어요<br>· 「도면 그대로」는 도면에 정해진 치수 크기를 써요<br>· 이미 넣은 치수는 안 바뀌어요 — 되돌리기 후 다시 넣으면 돼요</div></div>`));
     document.body.appendChild(h('<div class="mSheet" id="mLayers"><div class="grab"></div><h3>레이어 — 눌러서 켜고 끄기</h3><div id="mLayerList"></div></div>'));
+    document.body.appendChild(h(`<div class="mSheet" id="mHelp"><div class="grab"></div><h3>사용법</h3><div class="mInfo">
+      <b>손가락</b><br>
+      · 두 손가락 벌리기·오므리기 → 확대·축소<br>
+      · 한 손가락 끌기 → 화면 이동 (명령 중에는 두 손가락으로 이동)<br>
+      · 두 번 톡톡 → 도면 전체 보기<br>
+      · 점 찍을 때: 짧게 톡 = 바로 찍힘 / 꾹 누르거나 끌면 돋보기 → 맞추고 떼면 찍힘<br>
+      · 끝점·중심에 자석처럼 붙어요 (더보기 → 자석으로 끄고 켜기)<br><br>
+      <b>아래 버튼</b><br>
+      · 치수: 선·원·호를 탭 → 치수 놓을 곳 탭<br>
+      · 거리: 두 점을 차례로 탭<br>
+      · 각도: 두 선을 차례로 탭<br>
+      · 면적: 닫힌 영역 안쪽을 탭 (구멍 뺀 면적도 같이) / [점 찍기] / [도형 고르기]<br>
+      · 선: 점 탭 → 다음 점 탭, 또는 [숫자 입력]으로 길이 (50&lt;90 = 위로 50)<br>
+      · 회전: 돌릴 것 탭 → [완료] → 중심 탭 → 각도<br><br>
+      <b>명령 중 버튼</b><br>
+      · [완료] 다 했을 때 · [취소] 그만두기 · [숫자 입력] 길이·각도를 숫자로<br><br>
+      <b>저장</b><br>
+      · 더보기 → 그림 저장·공유 (지금 화면을 그림으로)<br>
+      · 더보기 → DXF 저장 (넣은 치수까지 도면 파일로)
+    </div></div>`));
     document.body.appendChild(h(`<div class="mSheet" id="mInfo"><div class="grab"></div><h3>정보</h3><div class="mInfo">
       <b>DWG 뷰어 ${MVER}</b><br>도면 파일은 이 폰 안에서만 열고 처리해요. 어디로도 보내지 않아요.<br><br>
       <b>DWG 변환기</b>: GNU LibreDWG 0.14 (dwg2dxf) — GPL-3.0 라이선스<br>
@@ -82,7 +102,16 @@ const M = {
     document.querySelectorAll('#mBar button, #mMore button').forEach((b) => (b.onclick = () => M.cmd(b.dataset.c)));
     $('mOkB').onclick = () => app.submitInput('');
     $('mEscB').onclick = () => M.esc();
-    $('mPadB').onclick = () => { M.padVal = ''; M.padShow(); M.sheet('mPad'); };
+    // 치수 설정 창: 글자 크기는 폰 전용 [치수 글자크기]에서 정하니 겹치는 칸은 숨기고 안내
+    ['dsAuto', 'dsTxt', 'dsAsz'].forEach((id) => { const r = $(id) && $(id).closest('.row'); if (r) r.style.display = 'none'; });
+    if ($('dsDec')) { const hn = document.createElement('div'); hn.className = 'hint'; hn.textContent = '치수 글자 크기는 [더보기 → 치수 글자크기]에서 바꿔요'; $('dsDec').closest('.row').before(hn); }
+    if ($('dsLfacPick')) $('dsLfacPick').textContent = '치수 탭해서 맞추기';
+    $('mBnB').onclick = () => { M._bnUser = true; UI.openWin('winBN'); UI.bnRefresh(app); };
+    $('mPadB').onclick = () => {
+      const r = app.req; const pt = ($('cmdPrompt').textContent || '');
+      $('mPadShow').setAttribute('data-ph', /각도/.test(pt) ? '각도 (90 = 시계 반대 방향, -90 = 시계 방향)' : r && r.type === 'text' ? '숫자' : '길이 (방향까지: 50<90 → 위로 50)');
+      M.padVal = ''; M.padShow(); M.sheet('mPad');
+    };
     $('mPadKeys').onclick = (ev) => { const b = ev.target.closest('button'); if (b) M.padKey(b.dataset.k); };
     $('mDimSizes').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; try { localStorage.setItem('dwgm_dimpx', b.dataset.v); } catch (e) { } M.renderDimSize(); const t = M.dimSizes.find((x) => String(x[0]) === b.dataset.v); M.sheet(null); M.res('치수 글자 크기: ' + (t ? t[1] : b.dataset.v), 'ok'); };
     $('mScale').onclick = () => app.run && Cmds.find('DIMLFAC') && app.run('DIMLFAC');
@@ -119,7 +148,7 @@ const M = {
       if (c === '@INFO') return M.sheet('mInfo');
       return;
     }
-    if (c === 'HELP') { app.run('HELP'); return; }
+    if (c === 'HELP') { M.sheet('mHelp'); return; }
     app.run(c, true);
   },
   esc() {
@@ -142,6 +171,73 @@ const M = {
     if (on) { const c = Cmds.find(app.cmdRunning); $('mCmdName').textContent = c ? (c.title || c.name).replace(/\s*\(.*$/, '') : app.cmdRunning; }
     document.querySelectorAll('#mBar button').forEach((b) => b.classList.toggle('on', b.dataset.c === app.cmdRunning));
     if (!on && $('mPad').classList.contains('show')) M.sheet(null);
+    // 결과 줄이 명령 막대에 가리지 않게
+    $('mRes').style.bottom = on ? ($('mCmd').offsetHeight + 10) + 'px' : '';
+  },
+  // ---------- 폰 말로 바꾼 안내 ----------
+  // PC용 안내(클릭·Enter·Esc·지정)를 폰 말로 바꾸고, [가(A)/나(B)] 선택지는 버튼으로 만듦
+  phoneText(t) {
+    if (!t) return t;
+    let x = String(t).trim(), cnt = '';
+    const cm = /\s*\((\d+)개\)\s*$/.exec(x); if (cm) { cnt = ` · ${cm[1]}개 골랐어요`; x = x.slice(0, cm.index).trim(); }
+    const D = {
+      '첫 번째 보조선 원점 지정 또는 <객체 선택은 Enter>:': '첫 번째 점을 탭하세요',
+      '두 번째 보조선 원점 지정:': '두 번째 점을 탭하세요',
+      '치수선 위치 지정 또는 [수평(H)/수직(V)]:': '치수선 놓을 곳을 탭하세요',
+      '치수선 위치 지정:': '치수선 놓을 곳을 탭하세요',
+      '호 또는 원 선택:': '원이나 호의 테두리를 탭하세요',
+      '첫 번째 선 선택:': '첫 번째 선을 탭하세요',
+      '두 번째 선 선택:': '두 번째 선을 탭하세요',
+      '치수 호 위치 지정:': '각도 숫자 놓을 곳을 탭하세요',
+      '첫 번째 점 지정:': '첫 번째 점을 탭하세요',
+      '두 번째 점 지정:': '두 번째 점을 탭하세요',
+      '다음 점 지정:': '다음 점을 탭하세요 (길이는 [숫자 입력], 끝나면 [완료])',
+      '다음 점 (끝내려면 Enter):': '다음 꼭짓점을 탭하세요 (다 찍었으면 [완료])',
+      '첫 번째 꼭짓점 지정 또는 [객체(O)/안쪽 클릭(I)]:': '첫 번째 꼭짓점을 탭하세요',
+      '원·닫힌 폴리선·타원·해치 선택:': '면적 잴 도형(원·닫힌 선)을 탭하세요',
+      '점 지정:': '좌표를 볼 점을 탭하세요',
+      '객체 선택 (끝나면 Enter):': '고를 것을 탭하고 [완료]',
+      '기준점 지정:': '기준점(중심)을 탭하세요',
+      '회전 각도 지정 또는 [복사(C)]:': '돌릴 각도를 [숫자 입력]으로 넣거나, 화면을 탭해서 돌리세요',
+      '이어 갈 직선 치수 선택:': '이어 갈 치수를 탭하세요',
+    };
+    const run = app.cmdRunning;
+    if ((run === 'MOVE' || run === 'COPY') && x === '기준점 지정:') return '잡을 점(기준점)을 탭하세요';
+    if ((run === 'MOVE' || run === 'COPY') && /^두 번째 점/.test(x)) return '옮길 곳을 탭하세요 (거리는 [숫자 입력])';
+    if (D[x]) return D[x] + cnt;
+    let m;
+    if ((m = /^(.*)번 놓을 위치 클릭/.exec(x))) return `${m[1]}번 풍선 놓을 곳을 탭하세요 (끝나면 [완료])`;
+    if ((m = /^(.*)번 화살표 끝/.exec(x))) return `${m[1]}번 화살표가 가리킬 곳을 탭하세요`;
+    if (/^다음 점 \(이어서 재기\)/.test(x)) return '이어서 잴 다음 점을 탭하세요 (끝나면 [완료])';
+    if (/^두 번째 점/.test(x) && /변위/.test(x)) return '놓을 곳을 탭하세요 (거리는 [숫자 입력])';
+    // 그 밖: PC 말만 바꿈
+    x = x.replace(/\s*또는\s*<객체 선택은 Enter>/g, '').replace(/\[[^\]]*\([A-Z]{1,2}\)[^\]]*\]/g, '');
+    x = x.replace(/<([^<>]+)>\s*:?\s*$/, ' (그대로면 [완료]: $1)');
+    x = x.replace(/\(끝내려면 Enter\)|\(끝나면 Enter\)/g, '(끝나면 [완료])').replace(/Enter/g, '[완료]').replace(/Esc/g, '[취소]').replace(/클릭/g, '탭');
+    x = x.replace(/\s*(지정|선택)\s*(또는)?\s*:?\s*$/, ' — 탭하세요').replace(/\s*:\s*$/, '').replace(/\s{2,}/g, ' ').trim();
+    return x + cnt;
+  },
+  phonePrompt(t, kws) {
+    const pr = $('cmdPrompt'); if (pr && t) pr.textContent = M.phoneText(t);
+    const box = $('cmdKw'); if (!box) return;
+    const list = (kws && kws.length) ? kws : [];
+    // 안내 글에만 있고 버튼이 없는 선택지 → 버튼
+    if (!list.length && t) {
+      const m = /\[([^\]]*\([A-Z]{1,2}\)[^\]]*)\]/.exec(t);
+      if (m) m[1].split('/').forEach((it) => { const q = /^(.*)\(([A-Z]{1,2})\)\s*$/.exec(it.trim()); if (q) list.push({ key: q[2], label: q[1].trim() }); });
+    }
+    box.innerHTML = '';
+    for (const k of list) {
+      const lb = String(k.label || k.key).replace(/클릭/g, '탭').replace(/^객체$/, '도형 고르기');
+      const b = document.createElement('button'); b.textContent = lb;
+      b.onclick = (ev) => { ev.preventDefault(); app.submitInput(k.key); };
+      box.appendChild(b);
+    }
+    // [숫자 입력]은 숫자를 넣을 수 있을 때만 (길이·각도·값을 묻는 단계)
+    const r = app.req;
+    const num = !!r && (r.type === 'text' || (r.type === 'point' && !!(r.opts && r.opts.base)));
+    $('mPadB').style.display = num ? '' : 'none';
+    const bnB = $('mBnB'); if (bnB) bnB.style.display = app.cmdRunning === 'BN' ? '' : 'none';
   },
   // ---------- 숫자판 ----------
   padVal: '',
@@ -173,6 +269,7 @@ const M = {
       if (!app.doc) return;
       const ts = ev.touches;
       if (ts.length >= 2) {
+        if (st && st.lt) clearTimeout(st.lt);
         if (st && st.mode === 'box' && app.box) { app.box = null; app.requestFrame(); }
         M.loupe(null);
         const a = rel(ts[0]), b = rel(ts[1]);
@@ -181,7 +278,8 @@ const M = {
       }
       const t = ts[0];
       st = { mode: aimMode() ? 'aim' : 'wait', t0: performance.now(), s0: [t.clientX, t.clientY], last: t, sel: app.req && app.req.type === 'sel' };
-      if (st.mode === 'aim') { fire('mousemove', t); M.loupe(t); }
+      // 돋보기: 짧게 톡이면 안 나오고, 꾹 누르거나(0.3초) 누른 채로 끌 때만 나옴
+      if (st.mode === 'aim') { fire('mousemove', t); st.lt = setTimeout(() => { if (st && st.mode === 'aim') { st.lp = true; M.loupe(st.last); } }, 300); }
     }, { passive: false });
     over.addEventListener('touchmove', (ev) => {
       ev.preventDefault();
@@ -198,7 +296,7 @@ const M = {
       }
       const t = ts[0];
       const moved = Math.hypot(t.clientX - st.s0[0], t.clientY - st.s0[1]);
-      if (st.mode === 'aim') { fire('mousemove', t); st.last = t; M.loupe(t); return; }
+      if (st.mode === 'aim') { fire('mousemove', t); st.last = t; if (st.lp || moved > 8) { st.lp = true; M.loupe(t); } return; }
       if (st.mode === 'wait' && moved > 10) {
         if (st.sel) { st.mode = 'box'; fire('mousemove', { clientX: st.s0[0], clientY: st.s0[1] }); fire('mousedown', { clientX: st.s0[0], clientY: st.s0[1] }); }
         else st.mode = 'pan';
@@ -210,14 +308,19 @@ const M = {
     const end = (ev) => {
       ev.preventDefault();
       if (!st || !app.doc) return;
+      if (st.lt) clearTimeout(st.lt);
       if (st.mode === 'pinch') { if (ev.touches.length === 0) st = null; return; }
       const t = st.last;
       if (ev.type === 'touchcancel') { M.loupe(null); if (st.mode === 'box') app.box = null; st = null; app.requestFrame(); return; }
       if (st.mode === 'aim') { M.loupe(null); fire('mousemove', t); fire('mousedown', t); fire('mouseup', t); }
       else if (st.mode === 'wait') {
         const now = performance.now();
-        if (!app.req && now - lastTap < 320 && !app.sel.size) { app.zoomExtents(); lastTap = 0; }
-        else { fire('mousemove', t); fire('mousedown', t); fire('mouseup', t); lastTap = now; }
+        if (!app.req && now - lastTap < 350) { app.clearSel(); app.zoomExtents(); lastTap = 0; } // 두 번 톡톡 = 전체 보기 (도형 위여도)
+        else {
+          fire('mousemove', t); fire('mousedown', t); fire('mouseup', t); lastTap = now;
+          // 폰: 빈 곳 탭은 '두 번 찍는 상자 선택'을 시작하지 않음 (다음 탭이 엉뚱하게 상자로 묶이던 문제) → 대신 선택 해제
+          if (app.box) { app.box = null; if (!app.req) app.clearSel(); app.requestFrame(); }
+        }
       } else if (st.mode === 'box') fire('mouseup', t);
       else if (st.mode === 'pan') v.redraw();
       st = null;
@@ -405,7 +508,12 @@ const M = {
     const log0 = a.log.bind(a);
     a.log = (msg, cls) => { log0(msg, cls); if (/^명령:|^\*취소\*$/.test(msg)) return; if (cls === 'ok' || cls === 'err' || / = /.test(msg)) M.res(msg, cls === 'err' ? 'err' : 'ok'); };
     const sp0 = a.setPrompt.bind(a);
-    a.setPrompt = (t, k) => { sp0(t, k); M.syncCmd(); };
+    a.setPrompt = (t, k) => { sp0(t, k); M.phonePrompt(t, k); M.syncCmd(); };
+    // 번호 풍선: 폰에선 설정 창이 도면을 가리니 처음엔 닫아 두고, 명령 막대의 [풍선 설정]으로 열기
+    const ob0 = UI.openBN.bind(UI);
+    UI.openBN = (ap) => { ob0(ap); if (ap.cmdRunning === 'BN' || !M._bnUser) UI.closeWin('winBN'); M._bnUser = false; };
+    const br0 = UI.bnRunning.bind(UI);
+    UI.bnRunning = (on) => { br0(on); $('bnGo').textContent = on ? '■ 찍는 중 ([취소]로 멈춤)' : '▶ 찍기 시작'; if (on) $('bnHint').textContent = `창을 닫고 도면을 탭하면 ${app.settings.bn.next}번이 놓여요. 바꾼 색·크기는 다음 번호부터 적용돼요.`; };
     const fr0 = a.frame.bind(a);
     a.frame = () => { fr0(); if (M._lt) M.drawLoupe(); };
     // 폰: 새 치수 글자가 화면에서 너무 작으면 보기 좋은 크기로 키움 (더보기 → 치수 크게 로 끄고 켬)
@@ -416,7 +524,7 @@ const M = {
       const want = M.dimPx() / a.viewer.scale; // 화면에서 글자 높이 (설정한 px) 이상
       if (st.txt >= want) return st;
       const e10 = Math.pow(10, Math.floor(Math.log10(want)));
-      const nice = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].map((m) => m * e10).find((v) => v >= want) || want;
+      const nice = [1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10].map((m) => m * e10).find((v) => v >= want) || want;
       const f = nice / st.txt;
       for (const k of ['txt', 'asz', 'exo', 'exe', 'gap']) if (st[k]) st[k] *= f;
       return st;
